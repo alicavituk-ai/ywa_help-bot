@@ -6,10 +6,10 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
-# 1. ВСТАВЬ СВОЙ ТОКЕН
-BOT_TOKEN = "ТВОЙ_ТОКЕН"
-# 2. ВСТАВЬ СВОЙ ID (узнать у @userinfobot)
-ADMIN_ID = 123456789 
+import os
+
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
