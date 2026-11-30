@@ -120,7 +120,7 @@ async def finish_form(callback: types.CallbackQuery, state: FSMContext):
         [InlineKeyboardButton(text="Отменить заявку", callback_data="cancel_req")]
     ])
     
-    await callback.message.edit_text("твоя заявка в списке!! в скором времени я возьму ее, если хочешь отменить заяку, нвжимай кнопку ниже", reply_markup=kb_cancel)
+    await callback.message.edit_text("твоя заявка в списке!! в скором времени я возьму ее, если хочешь отменить заяку, нажимай кнопку ниже", reply_markup=kb_cancel)
     
     # Отправляем анкету тебе (админу)
     report = (
@@ -137,7 +137,7 @@ async def finish_form(callback: types.CallbackQuery, state: FSMContext):
     ])
     
     try:
-        await bot.send_message(chat_id=ADMIN_ID, text=report, parse_mode="Markdown", reply_markup=kb_admin)
+        await bot.send_message(chat_id=ADMIN_ID, text=report, await bot.send_message(chat_id=ADMIN_ID, text=report, reply_markup=kb_admin), reply_markup=kb_admin)
     except Exception as e:
         logging.error(f"Ошибка отправки админу: {e}")
         
