@@ -137,7 +137,8 @@ async def finish_form(callback: types.CallbackQuery, state: FSMContext):
     ])
     
     try:
-        await bot.send_message(chat_id=ADMIN_ID, text=report, await bot.send_message(chat_id=ADMIN_ID, text=report, reply_markup=kb_admin), reply_markup=kb_admin)
+                await bot.send_message(chat_id=ADMIN_ID, text=report, reply_markup=kb_admin)
+        
     except Exception as e:
         logging.error(f"Ошибка отправки админу: {e}")
         
