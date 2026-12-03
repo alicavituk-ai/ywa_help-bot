@@ -24,12 +24,19 @@ class Form(StatesGroup):
     wins = State()
     time = State()
 
-# --- ШАГ 1: Старт и выбор челленджа ---
+# --- ГЛАВНОЕ МЕНЮ ---
 @dp.message(Command("start"))
 async def cmd_start(message: types.Message, state: FSMContext):
     await state.clear()
-    
-    # Кнопки челленджей
+    kb_main = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📝 Оставить заявку", callback_data="start_form")],
+        [InlineKeyboardButton(text="📚 Гайды по челленджам", callback_data="show_guides")]
+    ])
+    await message.answer("привет!! это бот для помощи прохождение челленджей от увы, здесь тебе помогут пройти почти любой челлендж\n\nВыбери, что тебе нужно:", reply_markup=kb_main)
+
+# --- НАЧАЛО АНКЕТЫ: выбор челленджа ---
+@dp.callback_query(F.data == "start_form")
+async def start_form(callback: types.CallbackQuery, state: FSMContext):
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Амеба", callback_data="ch_ameba"),
          InlineKeyboardButton(text="Исчезновение", callback_data="ch_disappear")],
@@ -37,12 +44,14 @@ async def cmd_start(message: types.Message, state: FSMContext):
          InlineKeyboardButton(text="Смятение", callback_data="ch_confusion")],
         [InlineKeyboardButton(text="Сбой", callback_data="ch_glitch"),
          InlineKeyboardButton(text="Горение", callback_data="ch_burning")],
-        [InlineKeyboardButton(text="Конвееры", callback_data="ch_conveyors")],
+        [InlineKeyboardButton(text="Конвееры", callback_data="ch_conveyors"),
+         InlineKeyboardButton(text="Пули", callback_data="ch_bullets")],
+        [InlineKeyboardButton(text="Фазирование", callback_data="ch_phasing")],
         [InlineKeyboardButton(text="Продолжить ➡️", callback_data="step_friends")]
     ])
-    
-    await message.answer("привет!! это бот для помощи прохождение челленджей от увы, здесь тебе помогут пройти почти любой челлендж\n\nкакой челлендж тебе нужен??", reply_markup=kb)
+    await callback.message.edit_text("какой челлендж тебе нужен??", reply_markup=kb)
     await state.set_state(Form.challenge)
+    await callback.answer()
 
 # Ловим выбор челленджа
 @dp.callback_query(Form.challenge, F.data.startswith("ch_"))
@@ -51,7 +60,8 @@ async def process_challenge(callback: types.CallbackQuery, state: FSMContext):
         "ch_ameba": "Амеба", "ch_disappear": "Исчезновение",
         "ch_vigilance": "Бдительность", "ch_confusion": "Смятение",
         "ch_glitch": "Сбой", "ch_burning": "Горение",
-        "ch_conveyors": "Конвееры"
+        "ch_conveyors": "Конвееры",
+        "ch_bullets": "Пули", "ch_phasing": "Фазирование"
     }
     await state.update_data(challenge=challenge_map.get(callback.data, "Неизвестно"))
     await callback.answer("Челлендж выбран!")
@@ -124,7 +134,7 @@ async def finish_form(callback: types.CallbackQuery, state: FSMContext):
     
     # Отправляем анкету тебе (админу)
     report = (
-        f"🔔 **Новая заявка!**\n\n"
+        f"🔔 Новая заявка!\n\n"
         f"👤 От: @{callback.from_user.username} (ID: {callback.from_user.id})\n"
         f"🎯 Челлендж: {user_data.get('challenge')}\n"
         f"🤝 Друзья: {user_data.get('friends')}\n"
@@ -137,8 +147,7 @@ async def finish_form(callback: types.CallbackQuery, state: FSMContext):
     ])
     
     try:
-                await bot.send_message(chat_id=ADMIN_ID, text=report, reply_markup=kb_admin)
-        
+        await bot.send_message(chat_id=ADMIN_ID, text=report, reply_markup=kb_admin)
     except Exception as e:
         logging.error(f"Ошибка отправки админу: {e}")
         
@@ -211,6 +220,54 @@ async def stop_chat(message: types.Message):
             await bot.send_message(chat_id=partner_id, text="Собеседник завершил чат.")
         except: pass
 
+# --- ГАЙДЫ ---
+@dp.callback_query(F.data == "show_guides")
+async def show_guides(callback: types.CallbackQuery):
+    kb_guides = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🕷️ Амеба", callback_data="g_ameba"),
+         InlineKeyboardButton(text="👁️ Бдительность", callback_data="g_vigilance")],
+        [InlineKeyboardButton(text="🌪️ Смятение", callback_data="g_confusion"),
+         InlineKeyboardButton(text="🔥 Горение", callback_data="g_burning")],
+        [InlineKeyboardButton(text="💻 Сбой", callback_data="g_glitch"),
+         InlineKeyboardButton(text="⚙️ Конвееры", callback_data="g_conveyors")],
+        [InlineKeyboardButton(text="🫥 Исчезновение", callback_data="g_disappear"),
+         InlineKeyboardButton(text="🔫 Пули", callback_data="g_bullets")],
+        [InlineKeyboardButton(text="👻 Фазирование", callback_data="g_phasing")],
+        [InlineKeyboardButton(text="⬅️ Назад в меню", callback_data="back_menu")]
+    ])
+    await callback.message.edit_text("Выбери челлендж, чтобы прочитать гайд:", reply_markup=kb_guides)
+    await callback.answer()
+
+@dp.callback_query(F.data.startswith("g_"))
+async def send_guide(callback: types.CallbackQuery):
+    guides = {
+        "g_ameba": "🕷️ Амеба\n\nОткрывайте клетки по краю, не бойтесь рандомить, думаю этот челлендж больше зависит от удачи.",
+        "g_vigilance": "👁️ Бдительность\n\nСчитайте тайминги в голове, прыгайте, если остались на клетках без сейв зоны, старайтесь открывать клетки чаще, чтобы оставаться в безопасности.",
+        "g_confusion": "🌪️ Смятение\n\nИспользуй коробку выбора курсора, внимательно следи за цифрами и за тем, где поле открыто, а где нет.",
+        "g_burning": "🔥 Горение\n\nХодите четко по клеточкам, чтобы загорались только они, не идите туда, где уже горит огонь, лучше подождите когда он потухнет.",
+        "g_glitch": "💻 Сбой\n\nЗдесь главное аккуратность. Если будете спешить, то можете случайно упасть под поле или наступить на мину. Будьте внимательны, следите за флагами, на поле ставятся чужие флаги, и ваши тоже.",
+        "g_conveyors": "⚙️ Конвееры\n\nГлавное — прыгать, чтобы не упасть с поля или не наступить на мину, ставьте под себя сейв флаги чтобы случайно не наступить мимо.",
+        "g_disappear": "🫥 Исчезновение\n\nКак только вы заспавнились, сразу поставьте все флажки и только потом начните проходить, можете ставить другие флажки туда, где не помните цифр.",
+        "g_bullets": "🔫 Пули\n\nЖелательно не попадать ни в какие пули кроме зеленых и синих, сначала научитесь мансить от пуль, понять их траекторию, а потом пытаться проходить.",
+        "g_phasing": "👻 Фазирование\n\nТут главное быть осторожным, также на поле есть сейв клетки, если встанете одновременно 4 клетки, то не упадете."
+    }
+    text = guides.get(callback.data, "Гайд не найден.")
+    kb_back = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⬅️ Назад к гайдам", callback_data="show_guides")]
+    ])
+    await callback.message.edit_text(text, reply_markup=kb_back)
+    await callback.answer()
+
+@dp.callback_query(F.data == "back_menu")
+async def back_menu(callback: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    kb_main = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📝 Оставить заявку", callback_data="start_form")],
+        [InlineKeyboardButton(text="📚 Гайды по челленджам", callback_data="show_guides")]
+    ])
+    await callback.message.edit_text("Главное меню:", reply_markup=kb_main)
+    await callback.answer()
+
 # --- ЗАПУСК ---
 async def main():
     logging.basicConfig(level=logging.INFO)
@@ -221,3 +278,4 @@ if __name__ == "__main__":
         asyncio.run(main())
     except KeyboardInterrupt:
         print("Бот остановлен")
+        
