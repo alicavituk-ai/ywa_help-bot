@@ -38,16 +38,16 @@ async def cmd_start(message: types.Message, state: FSMContext):
 @dp.callback_query(F.data == "start_form")
 async def start_form(callback: types.CallbackQuery, state: FSMContext):
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Амеба", callback_data="ch_ameba"),
-         InlineKeyboardButton(text="Исчезновение", callback_data="ch_disappear")],
-        [InlineKeyboardButton(text="Бдительность", callback_data="ch_vigilance"),
-         InlineKeyboardButton(text="Смятение", callback_data="ch_confusion")],
-        [InlineKeyboardButton(text="Сбой", callback_data="ch_glitch"),
-         InlineKeyboardButton(text="Горение", callback_data="ch_burning")],
-        [InlineKeyboardButton(text="Конвееры", callback_data="ch_conveyors"),
-         InlineKeyboardButton(text="Пули", callback_data="ch_bullets")],
-        [InlineKeyboardButton(text="Фазирование", callback_data="ch_phasing")],
-        [InlineKeyboardButton(text="Продолжить ➡️", callback_data="step_friends")]
+        [InlineKeyboardButton(text="амеба", callback_data="ch_ameba"),
+         InlineKeyboardButton(text="исчезновение", callback_data="ch_disappear")],
+        [InlineKeyboardButton(text="бдительность", callback_data="ch_vigilance"),
+         InlineKeyboardButton(text="смятение", callback_data="ch_confusion")],
+        [InlineKeyboardButton(text="сбой", callback_data="ch_glitch"),
+         InlineKeyboardButton(text="горение", callback_data="ch_burning")],
+        [InlineKeyboardButton(text="конвееры", callback_data="ch_conveyors"),
+         InlineKeyboardButton(text="пули", callback_data="ch_bullets")],
+        [InlineKeyboardButton(text="фазирование", callback_data="ch_phasing")],
+        [InlineKeyboardButton(text="продолжить ➡️", callback_data="step_friends")]
     ])
     await callback.message.edit_text("какой челлендж тебе нужен??", reply_markup=kb)
     await state.set_state(Form.challenge)
@@ -70,9 +70,9 @@ async def process_challenge(callback: types.CallbackQuery, state: FSMContext):
 @dp.callback_query(Form.challenge, F.data == "step_friends")
 async def ask_friends(callback: types.CallbackQuery, state: FSMContext):
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Да", callback_data="fr_yes"),
-         InlineKeyboardButton(text="Нет", callback_data="fr_no")],
-        [InlineKeyboardButton(text="Продолжить ➡️", callback_data="step_wins")]
+        [InlineKeyboardButton(text="да", callback_data="fr_yes"),
+         InlineKeyboardButton(text="нет", callback_data="fr_no")],
+        [InlineKeyboardButton(text="продолжить ➡️", callback_data="step_wins")]
     ])
     await callback.message.edit_text("есть ли я у тебя в друзьях?", reply_markup=kb)
     await state.set_state(Form.friends)
