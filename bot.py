@@ -1,4 +1,3 @@
-
 import asyncio
 import logging
 from aiogram import Bot, Dispatcher, types, F
@@ -11,9 +10,14 @@ import os
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
+# Второй админ. Если переменная не задана — заявки уйдут только первому.
+ADMIN_ID2 = int(os.getenv("ADMIN_ID2", "0"))
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
+
+# Список всех админов, которым приходят заявки
+ADMINS = [a for a in [ADMIN_ID, ADMIN_ID2] if a]
 
 # Хранилище заявок (в реальном боте лучше использовать базу данных)
 active_requests = {}
@@ -193,7 +197,7 @@ async def process_nick(message: types.Message, state: FSMContext):
 
     challenges = ", ".join(challenge_names.get(cd, "Неизвестно") for cd in user_data.get("ch_selected", []))
 
-    # Отправляем анкету тебе (админу)
+    # Отправляем анкету всем админам
     report = (
         f"🔔 Новая заявка!\n\n"
         f"👤 От: @{message.from_user.username} (ID: {message.from_user.id})\n"
@@ -208,10 +212,11 @@ async def process_nick(message: types.Message, state: FSMContext):
         [InlineKeyboardButton(text="Принять и начать чат", callback_data=f"accept_{req_id}")]
     ])
 
-    try:
-        await bot.send_message(chat_id=ADMIN_ID, text=report, reply_markup=kb_admin)
-    except Exception as e:
-        logging.error(f"Ошибка отправки админу: {e}")
+    for admin_id in ADMINS:
+        try:
+            await bot.send_message(chat_id=admin_id, text=report, reply_markup=kb_admin)
+        except Exception as e:
+            logging.error(f"Ошибка отправки админу {admin_id}: {e}")
 
     await message.answer("твоя заявка принята!! в скором времени я возьму ее, если хочешь отменить заявку, нажимай кнопку ниже", reply_markup=kb_cancel)
     await state.clear()
@@ -231,19 +236,19 @@ async def accept_request(callback: types.CallbackQuery):
     req_id = callback.data.split("_")[1]
 
     if req_id not in active_requests:
-        await callback.answer("Эта заявка уже отменена или не существует.", show_alert=True)
+        await callback.answer("Эта заявка уже отменена или принята другим админом.", show_alert=True)
         return
 
     user_id = active_requests[req_id]["user_id"]
     username = active_requests[req_id]["username"]
 
     # Связываем ID админа и юзера для чата
-    user_states[ADMIN_ID] = user_id
-    user_states[user_id] = ADMIN_ID
+    user_states[callback.from_user.id] = user_id
+    user_states[user_id] = callback.from_user.id
 
     # Уведомляем пользователя
     try:
-        await bot.send_message(chat_id=user_id, text="🎉 Ура! Ува приняла твою заявку. Теперь ты можешь писать сюда, и Ува тебе ответит.")
+        await bot.send_message(chat_id=user_id, text="🎉 Ура! Твоя заявка принята. Теперь ты можешь писать сюда, и тебе ответят.")
     except Exception:
         pass
 
@@ -260,12 +265,12 @@ async def chat_forwarder(message: types.Message):
         receiver_id = user_states[sender_id]
         try:
             # Пересылаем сообщение
-            await bot.send_message(chat_id=receiver_id, text=f"💬 Сообщение от {'Увы' if sender_id == ADMIN_ID else 'пользователя'}:\n\n{message.text}")
+            await bot.send_message(chat_id=receiver_id, text=f"💬 Сообщение от {'админа' if sender_id in ADMINS else 'пользователя'}:\n\n{message.text}")
         except Exception:
             await message.answer("Не удалось доставить сообщение. Возможно, пользователь заблокировал бота.")
     else:
         # Если это обычный юзер, который не в чате
-        if sender_id != ADMIN_ID:
+        if sender_id not in ADMINS:
             await message.answer("Пожалуйста, напиши /start, чтобы оставить заявку.")
 
 # --- ВЫХОД ИЗ ЧАТА ---
